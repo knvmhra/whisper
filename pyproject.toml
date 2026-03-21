@@ -1,0 +1,13 @@
+[project]
+name = "whisper"
+version = "0.1.0"
+description = "Voice bridge server for handheld LLM device"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi[standard]",
+    "mlx-whisper",
+    "openai",
+    "anthropic",
+    "python-multipart",
+]

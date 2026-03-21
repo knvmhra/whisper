@@ -1,0 +1,44 @@
+# Voice Bridge Server
+
+Mac-side server for a handheld voice-only LLM device. Accepts audio, transcribes with mlx-whisper, gets a response from Claude, converts to speech with OpenAI TTS, returns audio.
+
+See [SPEC.md](SPEC.md) for full project architecture and roadmap.
+
+## Requirements
+
+- macOS with Apple Silicon
+- Python 3.13+
+- [uv](https://github.com/astral-sh/uv)
+- `OPENAI_API_KEY` and `ANTHROPIC_API_KEY` exported in your shell
+
+## Setup
+
+```bash
+uv sync
+```
+
+First run downloads the whisper model (~3GB). Set `WHISPER_MODEL=mlx-community/whisper-tiny` for faster dev iteration.
+
+## Run
+
+```bash
+uv run main.py
+```
+
+Server starts on `0.0.0.0:8000`.
+
+## Usage
+
+```bash
+# Full pipeline: audio in, spoken response out
+curl -X POST http://localhost:8000/voice -F "audio=@recording.m4a" -o response.mp3
+afplay response.mp3
+
+# Transcription only
+curl -X POST http://localhost:8000/transcribe -F "audio=@recording.m4a"
+
+# TTS only
+curl -X POST http://localhost:8000/tts -H "Content-Type: application/json" -d '{"text":"Hello"}' -o output.mp3
+```
+
+Accepts wav, mp3, m4a, and other formats supported by ffmpeg.
