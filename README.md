@@ -8,10 +8,27 @@ See [SPEC.md](SPEC.md) for full project architecture and roadmap.
 
 - macOS with Apple Silicon
 - Python 3.13+
-- [uv](https://github.com/astral-sh/uv)
-- `OPENAI_API_KEY` and `ANTHROPIC_API_KEY` exported in your shell
+- [uv](https://github.com/astral-sh/uv) — Python package manager
+- [ffmpeg](https://ffmpeg.org/) — required by mlx-whisper for audio decoding
+- `OPENAI_API_KEY` — for TTS (gpt-4o-mini-tts)
+- `ANTHROPIC_API_KEY` — for LLM (Claude, temporary until nanoclaw integration)
 
 ## Setup
+
+Install system dependencies:
+
+```bash
+brew install uv ffmpeg
+```
+
+Export API keys in your shell (add to your `.zshrc` or equivalent):
+
+```bash
+export OPENAI_API_KEY=sk-...
+export ANTHROPIC_API_KEY=sk-ant-...
+```
+
+Install Python dependencies:
 
 ```bash
 uv sync
