@@ -2,78 +2,81 @@
 
 ## Goal
 
-A handheld, voice-only personal assistant device. User presses a button, speaks, gets a spoken response. The Raspberry Pi is the physical device; this Mac server does all the heavy lifting.
+A handheld, voice-only personal assistant. User presses a button, speaks, gets a spoken response. Raspberry Pi is the physical device; a Mac server does the heavy lifting.
 
-## Full System Architecture
+## Architecture
 
 ```
-[Raspberry Pi 5]                    [Mac Server]                    [External]
- mic + button + speaker              this repo                      APIs
- battery-powered
+[Raspberry Pi 5]          [Mac Server]                     [Nanoclaw]
+ mic + button + speaker    voice-bridge (this repo)         agent framework
 
- record audio ──POST /voice──→ receive audio
-                                 │
-                                 ├─ mlx-whisper (local)
-                                 │   audio → text
-                                 │
-                                 ├─ nanoclaw (agent)        ───→ Claude API
-                                 │   text → response text
-                                 │   (currently: Anthropic SDK
-                                 │    stand-in in llm.py)
-                                 │
-                                 ├─ OpenAI TTS API          ───→ OpenAI API
-                                 │   response text → audio
-                                 │
-                                 └─ return audio ──────────→ play audio
+ record audio ─────────→  POST /voice
+                            ├─ transcribe (mlx-whisper)
+                            ├─ POST transcript ──────────→  voice channel
+                            │                                ├─ agent processing
+                            │                                └─ response text
+                            ├─ TTS (OpenAI API) ←────────── plain text, no formatting
+                            └─ return mp3 ──────────────→  play audio
 ```
+
+Pi ↔ Mac connected via Tailscale (encrypted mesh VPN, stable hostnames, works across any network). Mac runs both voice-bridge and nanoclaw.
 
 ## Components
 
-### Mac Server (this repo) — DONE
+### Voice Bridge Server (this repo)
 
-FastAPI server handling the audio pipeline.
+FastAPI server handling audio I/O and pipeline orchestration.
 
 | Component | Tech | Status |
 |---|---|---|
 | HTTP server | FastAPI on 0.0.0.0:8000 | Done |
 | Speech-to-text | mlx-whisper (local, Apple Silicon) | Done |
-| LLM | Anthropic SDK (temporary) | Done — needs nanoclaw swap |
-| Text-to-speech | OpenAI gpt-4o-mini-tts API | Done |
+| LLM | Anthropic SDK stand-in in `llm.py` | Done — swap for nanoclaw |
+| Text-to-speech | OpenAI gpt-4o-mini-tts | Done |
 
 Endpoints:
-- `POST /voice` — full pipeline: audio in, audio out
-- `POST /transcribe` — audio in, text out
-- `POST /tts` — text in, audio out (usable as nanoclaw tool later)
+- `POST /voice` — full pipeline: audio in → transcribe → LLM → TTS → audio out
+- `POST /transcribe` — audio in → text out
+- `POST /tts` — text in → audio out
 
-### Nanoclaw Integration — TODO
+### Nanoclaw Voice Channel
 
-Replace `llm.py` with nanoclaw as the brain. Nanoclaw is a Node.js agent framework (https://github.com/qwibitai/nanoclaw) that orchestrates Claude agents in containers.
+Nanoclaw needs an `add-voice` skill that:
+- Accepts transcript text via HTTP from this server
+- Returns plain text response (no markdown, no formatting — output goes directly to TTS)
 
-Plan: Add a "voice" channel to nanoclaw. This server sends transcripts to nanoclaw, nanoclaw processes them (with agent capabilities, memory, tools), and has a voice_respond skill that:
-1. Optimizes LLM output for speech (raw agent output may be formatted for writing)
-2. Calls this server's /tts endpoint to generate audio
+**Interface contract (this server's perspective):**
+- `llm.py` POSTs transcript text to nanoclaw voice channel endpoint
+- Receives plain response text back
+- That's it — nanoclaw owns everything else (sessions, memory, tools, agent logic)
 
-The `/tts` endpoint exists as a standalone service for this reason.
+**`llm.py` swap:** Currently calls Anthropic SDK directly. When nanoclaw voice channel is ready, `get_response(str) -> str` becomes an HTTP call to nanoclaw instead.
 
-### Pi Client — TODO
+### Pi Client
 
-Raspberry Pi 5 with:
-- Microphone for audio input
-- Button to trigger recording
-- Speaker for playback
-- Battery for portability
+Raspberry Pi 5 with mic, button, speaker, battery.
 
-Software: record audio on button press, POST to Mac server's /voice endpoint, play the returned mp3.
+Software: record audio on button press, POST to voice-bridge `/voice` endpoint, play returned mp3.
 
-### Conversation Memory — TODO
+### Networking
 
-Currently each request to `llm.py` is stateless. For a personal assistant, need at minimum a rolling conversation history. This may be handled by nanoclaw instead of this server.
+Tailscale on both Pi and Mac:
+- `tailscale serve 8000` on Mac exposes voice-bridge to the tailnet
+- Pi hits Mac's stable Tailscale hostname (e.g. `macbook.tailnet.ts.net`)
+- Works from any network, not just same LAN
+
+## Implementation Order
+
+1. ~~Voice bridge server~~ — Done
+2. Pi client — get hardware working end-to-end with current Anthropic SDK stand-in
+3. Nanoclaw voice channel — add-voice skill, swap `llm.py`
+4. Tailscale setup
 
 ## Environment Variables
 
 Required (exported in shell):
-- `OPENAI_API_KEY`
-- `ANTHROPIC_API_KEY` (temporary, until nanoclaw integration)
+- `OPENAI_API_KEY` — TTS
+- `ANTHROPIC_API_KEY` — temporary, until nanoclaw swap
 
 Optional:
 - `WHISPER_MODEL` (default: `mlx-community/whisper-large-v3-mlx`)
@@ -83,5 +86,5 @@ Optional:
 
 ## Hardware
 
-- Mac (Apple Silicon) — server
+- Mac (Apple Silicon) — runs voice-bridge + nanoclaw
 - Raspberry Pi 5 — handheld device
