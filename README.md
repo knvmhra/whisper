@@ -46,13 +46,15 @@ Server starts on `0.0.0.0:8000`.
 
 ## Usage
 
+Record a test audio file (e.g. using QuickTime Player > File > New Audio Recording, or `brew install sox` then `rec test.wav`). Then:
+
 ```bash
 # Full pipeline: audio in, spoken response out
-curl -X POST http://localhost:8000/voice -F "audio=@recording.m4a" -o response.mp3
+curl -X POST http://localhost:8000/voice -F "audio=@your_recording.m4a" -o response.mp3
 afplay response.mp3
 
 # Transcription only
-curl -X POST http://localhost:8000/transcribe -F "audio=@recording.m4a"
+curl -X POST http://localhost:8000/transcribe -F "audio=@your_recording.m4a"
 
 # TTS only
 curl -X POST http://localhost:8000/tts -H "Content-Type: application/json" -d '{"text":"Hello"}' -o output.mp3
