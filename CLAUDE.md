@@ -5,17 +5,17 @@ Mac-side voice bridge server for a handheld LLM device. See SPEC.md for full arc
 ## Commands
 
 - `uv sync` — install dependencies
-- `uv run main.py` — start server on 0.0.0.0:8000
+- `uv run src/main.py` — start server on 0.0.0.0:8000
 - `curl -X POST http://localhost:8000/voice -F "audio=@test_whisper.m4a" -o response.mp3` — test full pipeline
 - `afplay response.mp3` — play result
-- `uv run python talk.py` — push-to-talk voice client (hold Right Option to speak)
+- `uv run python src/talk.py` — push-to-talk voice client (hold Right Option to speak)
 
 ## Code Layout
 
-- `main.py` — FastAPI server, three endpoints (/voice, /transcribe, /tts)
-- `audio.py` — STT (mlx-whisper) and TTS (OpenAI API)
-- `llm.py` — LLM call, POSTs transcript to nanoclaw voice channel
-- `talk.py` — Mac push-to-talk client, records mic on Right Option and calls /voice endpoint
+- `src/main.py` — FastAPI server, three endpoints (/voice, /transcribe, /tts)
+- `src/audio.py` — STT (mlx-whisper) and TTS (OpenAI API)
+- `src/llm.py` — LLM call, POSTs transcript to nanoclaw voice channel
+- `src/talk.py` — Mac push-to-talk client, records mic on Right Option and calls /voice endpoint
 
 ## Conventions
 
