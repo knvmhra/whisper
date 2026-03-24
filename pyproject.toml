@@ -8,6 +8,8 @@ dependencies = [
     "fastapi[standard]",
     "mlx-whisper",
     "openai",
-    "anthropic",
+    "httpx",
     "python-multipart",
+    "sounddevice>=0.5.5",
+    "pynput>=1.8.1",
 ]
